@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Token Launch Radar</title>
+  <link rel="stylesheet" href="app.css">
+  <script defer src="../data.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="masthead">
+    <div class="shell masthead-inner">
+      <div class="brand"><span class="mark" aria-hidden="true"></span> Token Launch Radar</div>
+      <nav aria-label="Research views">
+        <button type="button" data-view="board" aria-current="page">Ranked board</button>
+        <button type="button" data-view="method">Methodology</button>
+      </nav>
+      <span class="snapshot" id="snapshot"></span>
+    </div>
+  </header>
+  <main class="shell" id="main" tabindex="-1">
+    <p id="load-error" role="alert" hidden>Radar data is missing. Open the generated dashboard beside its data.js file.</p>
+    <section id="board" hidden aria-labelledby="board-title">
+      <div class="intro">
+        <div>
+          <h1 id="board-title" tabindex="-1">Protocol launch radar</h1>
+          <p>Explore protocols with no token recorded in the snapshot. Compare implied market caps and open any protocol for its valuation and farm plan.</p>
+        </div>
+        <div class="summary" id="summary" aria-label="Board summary"></div>
+      </div>
+
+      <div class="panel">
+        <form id="filters" class="filters" role="search">
+          <label class="search-field">Search
+            <input type="search" id="search" placeholder="Name, category, or chain" autocomplete="off">
+          </label>
+          <label>Category<select id="category"><option value="">All categories</option></select></label>
+          <label>Chain<select id="chain"><option value="">All chains</option></select></label>
+          <label>Coverage<select id="coverage">
+            <option value="">All protocols</option><option value="watch">Watchlist</option><option value="additional">Outside watchlist</option>
+          </select></label>
+          <button type="reset" class="quiet">Reset</button>
+        </form>
+        <div class="results-bar">
+          <p id="result-count" aria-live="polite"></p>
+          <span><span class="flag" aria-hidden="true"></span> Watchlist · USD · 7d change in TVL</span>
+        </div>
+        <div class="table-scroll" tabindex="0" role="region" aria-label="Ranked protocols table">
+          <table id="ranking">
+            <thead><tr>
+              <th scope="col" data-key="rank" class="numeric"><button type="button">Rank <span></span></button></th>
+              <th scope="col" data-key="name"><button type="button">Protocol <span></span></button></th>
+              <th scope="col" data-key="category"><button type="button">Category <span></span></button></th>
+              <th scope="col">Chains</th>
+              <th scope="col" data-key="tvl_usd" class="numeric"><button type="button">TVL <span></span></button></th>
+              <th scope="col" data-key="change_7d" class="numeric"><button type="button">7d change <span></span></button></th>
+              <th scope="col" data-key="implied_value_usd" class="numeric estimate"><button type="button">Implied value <span></span></button></th>
+            </tr></thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+        <div id="empty" class="empty" hidden>No protocols match these filters.</div>
+        <div class="pagination">
+          <button type="button" id="prev" class="quiet">← Previous</button>
+          <span id="page-label" aria-live="polite"></span>
+          <button type="button" id="next" class="quiet">Next →</button>
+        </div>
+      </div>
+      <footer id="source"></footer>
+    </section>
+    <section id="method" hidden aria-labelledby="method-title">
+      <div class="intro">
+        <div>
+          <h1 id="method-title" tabindex="-1">Valuation methodology</h1>
+          <p>A comparable-market-cap estimate at the snapshot’s TVL. The snapshot gives no launch timing, token allocation, or reward eligibility.</p>
+        </div>
+      </div>
+      <div class="method-grid">
+        <article class="panel method-card">
+          <h2>Comparable selection</h2>
+          <p id="peer-summary"></p>
+          <p>Each peer contributes one market-cap / TVL ratio. Category medians use log ratios. The category weight is <code>n / (n + 8)</code>, so eight peers give a category half the weight. Blend the category and pooled medians geometrically using that weight. With zero peers, use the pooled median.</p>
+          <p>The detail view’s peer range applies the same blend to the 25th and 75th percentiles, keeping the protocol factors fixed. It describes observed peer dispersion.</p>
+          <p>Reported market cap reflects circulating supply. TVL can overlap across curators and their host markets, so adding the estimates across rows would double-count some exposure.</p>
+        </article>
+        <article class="panel method-card">
+          <h2>Protocol adjustments</h2>
+          <p class="formula">TVL × peer multiple × growth × tenure × breadth</p>
+          <dl class="method-factors">
+            <dt>Growth</dt><dd>1 + 7d TVL change in percentage points ÷ 250, after bounding change to ±50 points. Missing change is neutral. This gives momentum up to 20% influence in either direction.</dd>
+            <dt>Tenure</dt><dd>0.85 + 0.15 × tracked days ÷ 730, capped at 1.00. Longer observation earns back an early-data discount. Missing dates are neutral.</dd>
+            <dt>Breadth</dt><dd>One extra chain adds 2.5%, up to 10% overall. Breadth modestly rewards distribution because TVL already reflects deposited capital.</dd>
+          </dl>
+        </article>
+        <article class="panel method-card">
+          <h2>Board coverage</h2>
+          <p>Rank candidates with a blank CoinGecko ID, symbol, and market cap. Keep every watchlist name. For additional names, screen out centralized exchanges, bridges, major liquid-staking and wrapper categories, and names that signal exchange products or versioned deployments.</p>
+          <p>The snapshot has no parent protocol field, so product screening outside the watchlist is approximate. A blank token record can reflect missing data. Farm plans use the recorded category and networks and ask readers to verify official terms before acting.</p>
+        </article>
+      </div>
+      <section class="panel cohort-panel" aria-labelledby="cohort-title">
+        <div class="cohort-heading"><h2 id="cohort-title">Category comparables</h2><p>Select a category to inspect its underlying ratios.</p></div>
+        <div id="cohorts"></div>
+      </section>
+    </section>
+  </main>
+
+  <dialog id="detail" aria-labelledby="detail-title">
+    <div class="dialog-top">
+      <span id="detail-rank"></span>
+      <form method="dialog"><button class="quiet" aria-label="Close protocol detail">Close <span aria-hidden="true">×</span></button></form>
+    </div>
+    <div id="detail-content"></div>
+  </dialog>
+  <noscript><p class="shell">Enable JavaScript to browse the offline radar.</p></noscript>
+</body>
+</html>
